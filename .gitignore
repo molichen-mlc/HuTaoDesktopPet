@@ -1,0 +1,11 @@
+bin/
+obj/
+dist/
+.nuget/
+.nuget-fw/
+.dotnet-home/
+.build-profile/
+.vs/
+*.user
+*.suo
+qa-desktop.png
