@@ -36,7 +36,7 @@
                 <Image x:Name="PetImage"
                        Width="192" Height="208"
                        Stretch="None"
-                       RenderOptions.BitmapScalingMode="HighQuality"
+                       RenderOptions.BitmapScalingMode="NearestNeighbor"
                        RenderTransformOrigin="0.5,0.62">
                     <Image.RenderTransform>
                         <TransformGroup>

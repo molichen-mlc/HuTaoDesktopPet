@@ -16,11 +16,11 @@ public partial class MainWindow : Window
     private const int CellWidth = 192;
     private const int CellHeight = 208;
     private const double ProximityEnterRadius = 300;
-    private const double ProximityExitRadius = 340;
+    private const double ProximityExitRadius = 720;
     private const string AutoStartRegistryName = "HuTaoDesktopPet";
 
     private readonly DispatcherTimer _frameTimer = new() { Interval = TimeSpan.FromMilliseconds(16) };
-    private readonly DispatcherTimer _autoActionTimer = new() { Interval = TimeSpan.FromSeconds(12) };
+    private readonly DispatcherTimer _autoActionTimer = new() { Interval = TimeSpan.FromSeconds(13.2) };
     private readonly Stopwatch _stateClock = Stopwatch.StartNew();
     private readonly Random _random = new();
     private readonly PetSettings _settings;
@@ -48,7 +48,9 @@ public partial class MainWindow : Window
     private System.Windows.Point _pressScreenPoint;
     private double _pressWindowLeft;
     private double _pressWindowTop;
+    private double _lastDragDirectionX;
     private long _bubbleEndsAt;
+    private bool _nextAmbientActionIsWave = true;
 
     public MainWindow()
     {
@@ -152,7 +154,8 @@ public partial class MainWindow : Window
         }
 
         var animationOwnsFrame = _isDragging || _isTransient || _isHeld;
-        if (animationOwnsFrame || _isPetting)
+        var isAmbientIdle = !animationOwnsFrame && !_isPetting && _animation.Id == "idle";
+        if (animationOwnsFrame || _isPetting || isAmbientIdle)
         {
             AdvanceAnimation(now);
         }
@@ -182,8 +185,7 @@ public partial class MainWindow : Window
         }
         else
         {
-            // Stay completely still while the pointer is far away.
-            RenderFrame(0, 0);
+            RenderFrame(_animation.Row, _frameIndex);
         }
     }
 
@@ -198,7 +200,7 @@ public partial class MainWindow : Window
         var center = PointToScreen(new System.Windows.Point(Width / 2, Height / 2));
         var dx = cursor.X - center.X;
         var dy = cursor.Y - center.Y;
-        var distance = Math.Sqrt(dx * dx + dy * dy);
+        var distance = Math.Sqrt((double)dx * dx + (double)dy * dy);
         _isCursorNearby = _isPointerInside
             || (_isCursorNearby ? distance <= ProximityExitRadius : distance <= ProximityEnterRadius);
 
@@ -219,6 +221,7 @@ public partial class MainWindow : Window
         {
             _lookDirectionIndex = candidate;
         }
+
     }
 
     private static double CircularAngleDistance(double first, double second)
@@ -230,18 +233,21 @@ public partial class MainWindow : Window
     private void AdvanceAnimation(long now)
     {
         var safety = 0;
-        while (now - _frameStartedAt >= _animation.Durations[_frameIndex] && safety++ < 12)
+        var frameDuration = CurrentFrameDuration();
+        while (now - _frameStartedAt >= frameDuration && safety++ < 12)
         {
-            _frameStartedAt += _animation.Durations[_frameIndex];
+            _frameStartedAt += frameDuration;
             if (_frameIndex < _animation.FrameCount - 1)
             {
                 _frameIndex++;
+                frameDuration = CurrentFrameDuration();
                 continue;
             }
 
-            if (_animation.Loop || _isHeld || _isDragging)
+            if (_animation.Loop || _isHeld || _isDragging || _isTransient)
             {
                 _frameIndex = 0;
+                frameDuration = CurrentFrameDuration();
             }
             else
             {
@@ -250,6 +256,16 @@ public partial class MainWindow : Window
                 break;
             }
         }
+    }
+
+    private int CurrentFrameDuration()
+    {
+        var baseDuration = _animation.Durations[_frameIndex];
+        if (_animation.Id == "idle" && !_isHeld && !_isPetting)
+        {
+            return baseDuration * 6;
+        }
+        return baseDuration;
     }
 
     private void SetAnimation(
@@ -277,7 +293,7 @@ public partial class MainWindow : Window
     {
         _isPetting = false;
         var animation = PetAnimations.All[id];
-        var milliseconds = duration ?? (animation.Loop ? 2800 : animation.TotalDuration + 650);
+        var milliseconds = duration ?? (animation.Loop ? 2800 : animation.TotalDuration * 3);
         SetAnimation(id, transient: true, transientMilliseconds: milliseconds);
         ShowSpeech(message);
     }
@@ -398,6 +414,7 @@ public partial class MainWindow : Window
         _pressScreenPoint = PointToScreen(e.GetPosition(this));
         _pressWindowLeft = Left;
         _pressWindowTop = Top;
+        _lastDragDirectionX = _pressScreenPoint.X;
         CaptureMouse();
         e.Handled = true;
     }
@@ -423,12 +440,20 @@ public partial class MainWindow : Window
             return;
         }
 
-        Left = _pressWindowLeft + dx;
-        Top = _pressWindowTop + dy;
-        var dragAnimation = dx >= 0 ? "running-right" : "running-left";
-        if (_animation.Id != dragAnimation)
+        var physicalDelta = new System.Windows.Vector(dx, dy);
+        var deviceToDip = PresentationSource.FromVisual(this)?.CompositionTarget?.TransformFromDevice;
+        var dipDelta = deviceToDip?.Transform(physicalDelta) ?? physicalDelta;
+        Left = _pressWindowLeft + dipDelta.X;
+        Top = _pressWindowTop + dipDelta.Y;
+        var directionDelta = screen.X - _lastDragDirectionX;
+        if (Math.Abs(directionDelta) >= 5)
         {
-            SetAnimation(dragAnimation);
+            var dragAnimation = directionDelta > 0 ? "running-right" : "running-left";
+            if (_animation.Id != dragAnimation)
+            {
+                SetAnimation(dragAnimation);
+            }
+            _lastDragDirectionX = screen.X;
         }
     }
 
@@ -452,32 +477,34 @@ public partial class MainWindow : Window
 
         if (e.ClickCount >= 2)
         {
-            PlayAction("waving", "嗨～");
+            PlayAction("jumping", "嘿嘿！");
         }
         else
         {
-            PlayAction("jumping", "嘿嘿！");
+            PlayAction("waving", "嗨～");
         }
         e.Handled = true;
     }
 
     private void OnAutoActionTick(object? sender, EventArgs e)
     {
-        if (!_isCursorNearby || _isPointerInside || _isDragging || _isTransient || _isHeld)
+        if (_isPointerInside
+            || _isDragging
+            || _isTransient
+            || _isHeld)
         {
             return;
         }
 
-        var choices = new[]
+        if (_nextAmbientActionIsWave)
         {
-            ("waving", "路过也要打招呼～"),
-            ("review", "让我认真看看。"),
-            ("waiting", "在等你哦。"),
-            ("jumping", "今天也要开心！"),
-            ("running", "努力工作中！")
-        };
-        var choice = choices[_random.Next(choices.Length)];
-        PlayAction(choice.Item1, choice.Item2);
+            PlayAction("waving", "路过也要打招呼～", PetAnimations.All["waving"].TotalDuration * 2);
+        }
+        else
+        {
+            PlayAction("jumping", "今天也要开心！", PetAnimations.All["jumping"].TotalDuration * 2);
+        }
+        _nextAmbientActionIsWave = !_nextAmbientActionIsWave;
     }
 
     private ContextMenu BuildPetContextMenu()
