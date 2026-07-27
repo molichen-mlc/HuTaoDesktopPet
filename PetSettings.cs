@@ -5,12 +5,14 @@ namespace HuTaoDesktopPet;
 
 internal sealed class PetSettings
 {
-    public int Version { get; set; } = 4;
+    public int Version { get; set; } = 6;
     public double? Left { get; set; }
     public double? Top { get; set; }
     public double Scale { get; set; } = 0.78;
     public bool AlwaysOnTop { get; set; } = true;
     public bool AutoActions { get; set; } = true;
+    public bool InputReactions { get; set; } = true;
+    public bool WorkMode { get; set; }
 
     private static string SettingsDirectory =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "HuTaoDesktopPet");
@@ -34,6 +36,16 @@ internal sealed class PetSettings
                 {
                     settings.Version = 4;
                 }
+                if (settings.Version < 5)
+                {
+                    settings.InputReactions = true;
+                    settings.Version = 5;
+                }
+                if (settings.Version < 6)
+                {
+                    settings.WorkMode = false;
+                    settings.Version = 6;
+                }
                 return settings;
             }
         }
@@ -42,14 +54,14 @@ internal sealed class PetSettings
             // A corrupt settings file should never prevent the pet from appearing.
         }
 
-        return new PetSettings { Version = 4 };
+        return new PetSettings { Version = 6 };
     }
 
     public void Save()
     {
         try
         {
-            Version = 4;
+            Version = 6;
             Directory.CreateDirectory(SettingsDirectory);
             File.WriteAllText(
                 SettingsPath,
