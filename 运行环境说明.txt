@@ -3,14 +3,9 @@
 
 支持 Windows 10/11 x64。
 
-本发布包需要 Microsoft .NET 8 Desktop Runtime (x64)。
-当前电脑已经安装，可以直接双击“小胡桃桌面宠物.exe”。
-
-如果复制到另一台电脑后提示缺少 .NET，请从微软官方下载并安装：
-https://dotnet.microsoft.com/zh-cn/download/dotnet/8.0
-
-在页面中选择“.NET Desktop Runtime 8”与“Windows x64”。
+本发布包为 Windows x64 自包含单文件版本，已经包含所需的 .NET 8 运行时。
+复制整个“小胡桃桌面宠物”文件夹到其他 Windows 10/11 x64 电脑后即可直接运行，
+不需要另外安装 .NET。请不要把 exe 与 Assets 文件夹拆开。
 
 工程同时包含 PortableWin64 自包含发布配置；网络可正常访问 NuGet 时，可以运行：
 dotnet publish .\HuTaoDesktopPet.csproj -p:PublishProfile=PortableWin64
-
