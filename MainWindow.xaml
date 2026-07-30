@@ -12,6 +12,91 @@
         ShowInTaskbar="False"
         Topmost="True"
         SnapsToDevicePixels="True">
+    <Window.Resources>
+        <Style x:Key="HuTaoActionButton" TargetType="{x:Type Button}">
+            <Setter Property="Foreground" Value="#FFFFE7B0"/>
+            <Setter Property="Background" Value="#E6260D16"/>
+            <Setter Property="BorderBrush" Value="#FFD7A344"/>
+            <Setter Property="BorderThickness" Value="1.2"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="3"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Border x:Name="Petal"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="13,13,13,5"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Petal" Property="Background" Value="#F2531725"/>
+                                <Setter TargetName="Petal" Property="BorderBrush" Value="#FFFFD36A"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Petal" Property="Background" Value="#FF7B1F28"/>
+                                <Setter TargetName="Petal" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="0.96" ScaleY="0.96"/>
+                                    </Setter.Value>
+                                </Setter>
+                                <Setter TargetName="Petal" Property="RenderTransformOrigin" Value="0.5,0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="HuTaoToggleButton"
+               TargetType="{x:Type Button}"
+               BasedOn="{StaticResource HuTaoActionButton}">
+            <Setter Property="FontSize" Value="20"/>
+            <Setter Property="Foreground" Value="#FFFFC94D"/>
+            <Setter Property="Background" Value="#F21B0B11"/>
+            <Setter Property="BorderThickness" Value="1.6"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="{x:Type Button}">
+                        <Border x:Name="FlowerButton"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="20">
+                            <Grid>
+                                <Ellipse Margin="5"
+                                         Stroke="#66E84B4B"
+                                         StrokeThickness="1"/>
+                                <ContentPresenter HorizontalAlignment="Center"
+                                                  VerticalAlignment="Center"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="FlowerButton" Property="Background" Value="#FF511722"/>
+                                <Setter TargetName="FlowerButton" Property="BorderBrush" Value="#FFFFD36A"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="FlowerButton" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="0.93" ScaleY="0.93"/>
+                                    </Setter.Value>
+                                </Setter>
+                                <Setter TargetName="FlowerButton" Property="RenderTransformOrigin" Value="0.5,0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
     <Viewbox Stretch="Uniform">
         <Canvas x:Name="RootCanvas" Width="220" Height="240" Background="Transparent">
             <Border x:Name="SpeechBubble"
@@ -33,19 +118,27 @@
             </Border>
 
             <Canvas x:Name="PetLayer" Canvas.Left="14" Canvas.Top="30" Width="192" Height="208">
-                <Image x:Name="PetImage"
-                       Width="192" Height="208"
-                       Stretch="None"
-                       RenderOptions.BitmapScalingMode="NearestNeighbor"
-                       RenderTransformOrigin="0.5,0.62">
-                    <Image.RenderTransform>
+                <Grid x:Name="PetVisual"
+                      Width="192" Height="208"
+                      RenderTransformOrigin="0.5,0.62">
+                    <Grid.RenderTransform>
                         <TransformGroup>
                             <ScaleTransform x:Name="PetScale" ScaleX="1" ScaleY="1"/>
                             <RotateTransform x:Name="PetRotate" Angle="0"/>
                             <TranslateTransform x:Name="PetTranslate" X="0" Y="0"/>
                         </TransformGroup>
-                    </Image.RenderTransform>
-                </Image>
+                    </Grid.RenderTransform>
+                    <Image x:Name="PetImageA"
+                           Width="192" Height="208"
+                           Stretch="None"
+                           RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                    <Image x:Name="PetImageB"
+                           Width="192" Height="208"
+                           Stretch="None"
+                           Opacity="0"
+                           IsHitTestVisible="False"
+                           RenderOptions.BitmapScalingMode="NearestNeighbor"/>
+                </Grid>
 
                 <Ellipse x:Name="BlushLeft"
                          Width="18" Height="8"
@@ -75,67 +168,152 @@
             </Canvas>
 
             <Canvas x:Name="WorkstationLayer"
-                    Canvas.Left="2" Canvas.Top="153"
-                    Width="216" Height="85"
+                    Canvas.Left="0" Canvas.Top="27"
+                    Width="220" Height="213"
                     Visibility="Collapsed"
                     IsHitTestVisible="False">
-                <Image x:Name="WorkstationKeyboard"
-                       Source="Assets/workstation-keyboard.png"
-                       Canvas.Left="55" Canvas.Top="13"
-                       Width="161" Height="71"
+                <!--
+                    The desk equipment is deliberately separate from the animated
+                    character frames.  Mouse movement can therefore move the hand
+                    and mouse without ever moving the mouse pad or keyboard.
+                -->
+                <Canvas x:Name="FixedEquipmentLayer"
+                        Width="220" Height="213"
+                        IsHitTestVisible="False">
+                    <Border Canvas.Left="39" Canvas.Top="132"
+                            Width="52" Height="43"
+                            Background="#F20F0B0E"
+                            BorderBrush="#FF7D2832"
+                            BorderThickness="1.1"
+                            CornerRadius="5">
+                        <Canvas Width="52" Height="43" ClipToBounds="True">
+                            <Path Data="M 0,33 C 14,28 35,31 52,22"
+                                  Stroke="#554D1A22"
+                                  StrokeThickness="1.2"/>
+                            <!-- Hu Tao flower mark: kept beneath the mouse hand. -->
+                            <Ellipse Canvas.Left="27" Canvas.Top="16"
+                                     Width="9" Height="9"
+                                     Fill="#4D9B2030"
+                                     Stroke="#CCDA9D3F"
+                                     StrokeThickness="0.65"/>
+                            <Ellipse Canvas.Left="29.5" Canvas.Top="12.5"
+                                     Width="4" Height="8"
+                                     Fill="#AA6F1C2A"
+                                     RenderTransformOrigin="0.5,1">
+                                <Ellipse.RenderTransform>
+                                    <RotateTransform Angle="-30"/>
+                                </Ellipse.RenderTransform>
+                            </Ellipse>
+                            <Ellipse Canvas.Left="32" Canvas.Top="16.5"
+                                     Width="8" Height="4"
+                                     Fill="#AA6F1C2A"
+                                     RenderTransformOrigin="0,0.5">
+                                <Ellipse.RenderTransform>
+                                    <RotateTransform Angle="-16"/>
+                                </Ellipse.RenderTransform>
+                            </Ellipse>
+                        </Canvas>
+                    </Border>
+
+                    <Border Canvas.Left="96" Canvas.Top="125"
+                            Width="121" Height="56"
+                            Background="#F3161115"
+                            BorderBrush="#FF7D2832"
+                            BorderThickness="1.2"
+                            CornerRadius="4">
+                        <Border.Effect>
+                            <DropShadowEffect Color="#65000000"
+                                              BlurRadius="3"
+                                              ShadowDepth="1"/>
+                        </Border.Effect>
+                    </Border>
+                    <Canvas x:Name="KeyboardSurface"
+                            Canvas.Left="99" Canvas.Top="128"
+                            Width="115" Height="50"
+                            ClipToBounds="True"
+                            IsHitTestVisible="False"/>
+                </Canvas>
+
+                <Image x:Name="WorkModePoseA"
+                       Width="220" Height="213"
                        Stretch="Uniform"
-                       RenderOptions.BitmapScalingMode="HighQuality"
-                       RenderTransformOrigin="0.5,0.72">
-                    <Image.RenderTransform>
-                        <TransformGroup>
-                            <ScaleTransform x:Name="KeyboardScale" ScaleX="1" ScaleY="1"/>
-                            <TranslateTransform x:Name="KeyboardTranslate" X="0" Y="0"/>
-                        </TransformGroup>
-                    </Image.RenderTransform>
-                </Image>
-
-                <Image x:Name="WorkstationMouse"
-                       Source="Assets/workstation-mouse.png"
-                       Canvas.Left="0" Canvas.Top="0"
-                       Width="54" Height="85"
+                       RenderOptions.BitmapScalingMode="HighQuality"/>
+                <Image x:Name="WorkModePoseB"
+                       Width="220" Height="213"
                        Stretch="Uniform"
-                       RenderOptions.BitmapScalingMode="HighQuality"
-                       RenderTransformOrigin="0.5,0.72">
-                    <Image.RenderTransform>
-                        <TransformGroup>
-                            <ScaleTransform x:Name="MouseScale" ScaleX="1" ScaleY="1"/>
-                            <RotateTransform x:Name="MouseRotate" Angle="0"/>
-                            <TranslateTransform x:Name="MouseTranslate" X="0" Y="0"/>
-                        </TransformGroup>
-                    </Image.RenderTransform>
-                </Image>
+                       Opacity="0"
+                       RenderOptions.BitmapScalingMode="HighQuality"/>
 
-                <Ellipse x:Name="MouseActivityGlow"
-                         Canvas.Left="5" Canvas.Top="28"
-                         Width="49" Height="51"
-                         Fill="#44FFFFFF"
-                         Stroke="#CCFF5964"
-                         StrokeThickness="2"
-                         Opacity="0"/>
-
-                <Border x:Name="KeyboardActivityGlow"
-                        Canvas.Left="58" Canvas.Top="19"
-                        Width="156" Height="61"
-                        CornerRadius="8"
-                        BorderBrush="#DDFF5964"
-                        BorderThickness="2"
-                        Background="#16FFD36B"
-                        Opacity="0"/>
-
-                <Border x:Name="KeyPressGlow"
-                        Canvas.Left="72" Canvas.Top="29"
-                        Width="10" Height="8"
-                        CornerRadius="2"
-                        BorderBrush="#FFFFE089"
-                        BorderThickness="1.3"
-                        Background="#AAFF5964"
-                        Opacity="0"/>
+                <Canvas x:Name="KeyboardInteractionLayer"
+                        Width="220" Height="213"
+                        IsHitTestVisible="False">
+                    <Image x:Name="KeyboardArmImage"
+                           Width="96" Height="104"
+                           Stretch="Fill"
+                           RenderTransformOrigin="0.19,0.15"
+                           RenderOptions.BitmapScalingMode="HighQuality">
+                        <Image.RenderTransform>
+                            <TransformGroup>
+                                <ScaleTransform x:Name="KeyboardArmScale"
+                                                ScaleX="0.5" ScaleY="0.5"/>
+                                <RotateTransform x:Name="KeyboardArmRotate" Angle="0"/>
+                            </TransformGroup>
+                        </Image.RenderTransform>
+                    </Image>
+                </Canvas>
             </Canvas>
+
+            <Button x:Name="InteractionToggleButton"
+                    Canvas.Left="178" Canvas.Top="198"
+                    Width="38" Height="38"
+                    Content="✿"
+                    Style="{StaticResource HuTaoToggleButton}"
+                    Click="OnInteractionToggleClick"
+                    ToolTip="打开胡桃互动"/>
+
+            <Border x:Name="InteractionPanel"
+                    Canvas.Left="14" Canvas.Top="62"
+                    Width="192" Height="126"
+                    Padding="8"
+                    BorderBrush="#FFE0AA45"
+                    BorderThickness="1.5"
+                    CornerRadius="16"
+                    Visibility="Collapsed">
+                <Border.Background>
+                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                        <GradientStop Color="#F51A0A10" Offset="0"/>
+                        <GradientStop Color="#F542111B" Offset="0.55"/>
+                        <GradientStop Color="#F51B0B11" Offset="1"/>
+                    </LinearGradientBrush>
+                </Border.Background>
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="22"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="✦ 胡桃互动 · 主动选择 ✦"
+                               Foreground="#FFFFD36A"
+                               FontSize="11"
+                               FontWeight="SemiBold"
+                               VerticalAlignment="Center"/>
+                    <Button Grid.Row="0"
+                            HorizontalAlignment="Right"
+                            Width="20" Height="19"
+                            Content="×"
+                            Style="{StaticResource HuTaoActionButton}"
+                            FontSize="12"
+                            Padding="0"
+                            Click="OnInteractionCloseClick"/>
+                    <UniformGrid Grid.Row="1" Columns="3" Rows="2" Margin="0,5,0,0">
+                        <Button Content="✿ 抚摸" Tag="petting" Style="{StaticResource HuTaoActionButton}" Click="OnPersistentActionButtonClick" Margin="2"/>
+                        <Button Content="蝶 挥手" Tag="waving" Style="{StaticResource HuTaoActionButton}" Click="OnPersistentActionButtonClick" Margin="2"/>
+                        <Button Content="↑ 跳跃" Tag="jumping" Style="{StaticResource HuTaoActionButton}" Click="OnPersistentActionButtonClick" Margin="2"/>
+                        <Button Content="☹ 委屈" Tag="failed" Style="{StaticResource HuTaoActionButton}" Click="OnPersistentActionButtonClick" Margin="2"/>
+                        <Button Content="◆ 工作" Tag="running" Style="{StaticResource HuTaoActionButton}" Click="OnPersistentActionButtonClick" Margin="2"/>
+                        <Button Content="☾ 待机" Tag="idle" Style="{StaticResource HuTaoActionButton}" Click="OnPersistentActionButtonClick" Margin="2"/>
+                    </UniformGrid>
+                </Grid>
+            </Border>
         </Canvas>
     </Viewbox>
 </Window>
